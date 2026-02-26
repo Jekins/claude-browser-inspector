@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Claude Browser Inspector",
-  "version": "1.0.0",
-  "description": "Element picker for Claude. Select any element on a webpage, then ask Claude about it — Claude automatically sees what you picked. How to use: 1) Add site URLs in the popup, 2) Hold activator + hover to highlight, click to select, 3) Tell Claude what you need — ask it to check window.__selected for the element you picked. Requires Claude for Chrome extension.",
+  "version": "1.0.1",
+  "description": "Select any element on a webpage, then ask Claude about it. Requires Claude for Chrome extension.",
   "permissions": [
     "storage",
     "scripting"
