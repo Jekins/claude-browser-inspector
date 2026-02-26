@@ -11,30 +11,33 @@ const MODIFIER_SYMBOLS = {
 
 const MODIFIER_ORDER = ['Control', 'Shift', 'Alt', 'Meta'];
 
+const KEY_TO_MODIFIER = { Alt: 'Alt', Control: 'Control', Shift: 'Shift', Meta: 'Meta' };
+
 // ---- DOM refs ----
-const toggleEnabled = document.getElementById('toggle-enabled');
-const urlList = document.getElementById('url-list');
-const emptyState = document.getElementById('empty-state');
-const urlInput = document.getElementById('url-input');
-const addUrlBtn = document.getElementById('add-url-btn');
-const shortcutRecorder = document.getElementById('shortcut-recorder');
-const shortcutKeys = document.getElementById('shortcut-keys');
-const shortcutPlaceholder = document.getElementById('shortcut-placeholder');
-const shortcutReset = document.getElementById('shortcut-reset');
+const $ = (id) => document.getElementById(id);
+const toggleEnabled = $('toggle-enabled');
+const urlList = $('url-list');
+const emptyState = $('empty-state');
+const urlInput = $('url-input');
+const addUrlBtn = $('add-url-btn');
+const shortcutRecorder = $('shortcut-recorder');
+const shortcutKeys = $('shortcut-keys');
+const shortcutPlaceholder = $('shortcut-placeholder');
+const shortcutReset = $('shortcut-reset');
 
 // ---- State ----
 let currentUrls = [];
 let currentModifierKeys = ['Alt'];
 let isRecording = false;
-let pressedModifiers = new Set();
+const pressedModifiers = new Set();
 
 // ---- Init ----
 document.addEventListener('DOMContentLoaded', async () => {
-  const settings = await chrome.storage.sync.get(['enabled', 'urls', 'modifierKeys']);
+  const { enabled, urls, modifierKeys } = await chrome.storage.sync.get(['enabled', 'urls', 'modifierKeys']);
 
-  toggleEnabled.checked = settings.enabled !== false;
-  currentUrls = settings.urls || [];
-  currentModifierKeys = settings.modifierKeys || ['Alt'];
+  toggleEnabled.checked = enabled !== false;
+  currentUrls = urls || [];
+  currentModifierKeys = modifierKeys || ['Alt'];
 
   updateDisabledState();
   renderUrlList();
@@ -54,19 +57,32 @@ function updateDisabledState() {
 }
 
 // ---- URL Management ----
-function renderUrlList() {
-  urlList.innerHTML = '';
 
-  if (currentUrls.length === 0) {
-    emptyState.style.display = 'flex';
+// Delegate delete clicks on the list container instead of per-button handlers
+urlList.addEventListener('click', (e) => {
+  const btn = e.target.closest('.btn-delete');
+  if (!btn) return;
+
+  const item = btn.closest('.url-item');
+  const index = Number(item.dataset.index);
+  if (Number.isFinite(index)) removeUrl(index);
+});
+
+function renderUrlList() {
+  const hasUrls = currentUrls.length > 0;
+  emptyState.style.display = hasUrls ? 'none' : 'flex';
+
+  if (!hasUrls) {
+    urlList.innerHTML = '';
     return;
   }
 
-  emptyState.style.display = 'none';
+  const fragment = document.createDocumentFragment();
 
   currentUrls.forEach((url, index) => {
     const item = document.createElement('div');
     item.className = 'url-item';
+    item.dataset.index = index;
 
     const text = document.createElement('span');
     text.className = 'url-text';
@@ -76,22 +92,21 @@ function renderUrlList() {
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'btn-delete';
     deleteBtn.title = 'Remove';
-    deleteBtn.innerHTML = `<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>`;
-    deleteBtn.addEventListener('click', () => removeUrl(index));
+    deleteBtn.innerHTML =
+      '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="3" y1="3" x2="9" y2="9"/><line x1="9" y1="3" x2="3" y2="9"/></svg>';
 
-    item.appendChild(text);
-    item.appendChild(deleteBtn);
-    urlList.appendChild(item);
+    item.append(text, deleteBtn);
+    fragment.appendChild(item);
   });
+
+  urlList.innerHTML = '';
+  urlList.appendChild(fragment);
 }
 
 function addUrl() {
   const raw = urlInput.value.trim();
-  if (!raw) return;
-
-  // Prevent duplicates
-  if (currentUrls.includes(raw)) {
-    urlInput.select();
+  if (!raw || currentUrls.includes(raw)) {
+    if (raw) urlInput.select();
     return;
   }
 
@@ -124,35 +139,36 @@ function renderShortcutBadges(keys, activeKeys) {
 
   shortcutPlaceholder.style.display = 'none';
 
-  // Sort by conventional order
   const sorted = [...keys].sort(
     (a, b) => MODIFIER_ORDER.indexOf(a) - MODIFIER_ORDER.indexOf(b)
   );
+
+  const fragment = document.createDocumentFragment();
 
   sorted.forEach((key, i) => {
     const info = MODIFIER_SYMBOLS[key] || { symbol: '', label: key };
     const badge = document.createElement('span');
     badge.className = 'key-badge';
-    if (activeKeys && activeKeys.has(key)) {
-      badge.classList.add('active');
-    }
+    if (activeKeys?.has(key)) badge.classList.add('active');
     badge.textContent = `${info.symbol} ${info.label}`;
-    shortcutKeys.appendChild(badge);
+    fragment.appendChild(badge);
 
     if (i < sorted.length - 1) {
       const sep = document.createElement('span');
       sep.className = 'key-separator';
       sep.textContent = '+';
-      shortcutKeys.appendChild(sep);
+      fragment.appendChild(sep);
     }
   });
+
+  shortcutKeys.appendChild(fragment);
 }
 
 function startRecording() {
   isRecording = true;
   pressedModifiers.clear();
   shortcutRecorder.classList.add('recording');
-  renderShortcutBadges(null); // Shows placeholder
+  renderShortcutBadges(null);
   shortcutPlaceholder.textContent = 'Press modifier keys...';
   shortcutPlaceholder.style.display = 'block';
 }
@@ -165,32 +181,22 @@ function stopRecording() {
   if (pressedModifiers.size > 0) {
     currentModifierKeys = [...pressedModifiers];
     chrome.storage.sync.set({ modifierKeys: currentModifierKeys });
-    // Directly tell background to update all tabs immediately
     chrome.runtime.sendMessage({ type: 'updateModifiers', modifierKeys: currentModifierKeys });
-    renderShortcutBadges(currentModifierKeys);
-  } else {
-    // No modifiers pressed — revert to current
-    renderShortcutBadges(currentModifierKeys);
   }
 
+  renderShortcutBadges(currentModifierKeys);
   pressedModifiers.clear();
 }
 
-shortcutRecorder.addEventListener('focus', () => {
-  startRecording();
-});
-
-shortcutRecorder.addEventListener('blur', () => {
-  stopRecording();
-});
+shortcutRecorder.addEventListener('focus', startRecording);
+shortcutRecorder.addEventListener('blur', stopRecording);
 
 shortcutRecorder.addEventListener('keydown', (e) => {
   e.preventDefault();
   e.stopPropagation();
-
   if (!isRecording) return;
 
-  const mod = getModifierFromEvent(e);
+  const mod = KEY_TO_MODIFIER[e.key];
   if (mod) {
     pressedModifiers.add(mod);
     renderShortcutBadges([...pressedModifiers], pressedModifiers);
@@ -201,32 +207,12 @@ shortcutRecorder.addEventListener('keydown', (e) => {
 shortcutRecorder.addEventListener('keyup', (e) => {
   e.preventDefault();
   e.stopPropagation();
+  if (!isRecording || pressedModifiers.size === 0) return;
 
-  if (!isRecording) return;
-
-  // When any key is released and we have modifiers, finalize
-  if (pressedModifiers.size > 0) {
-    stopRecording();
-    shortcutRecorder.blur();
-  }
+  stopRecording();
+  shortcutRecorder.blur();
 });
 
-function getModifierFromEvent(e) {
-  switch (e.key) {
-    case 'Alt':
-      return 'Alt';
-    case 'Control':
-      return 'Control';
-    case 'Shift':
-      return 'Shift';
-    case 'Meta':
-      return 'Meta';
-    default:
-      return null;
-  }
-}
-
-// Reset shortcut
 shortcutReset.addEventListener('click', () => {
   currentModifierKeys = ['Alt'];
   chrome.storage.sync.set({ modifierKeys: currentModifierKeys });

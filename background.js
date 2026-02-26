@@ -16,10 +16,10 @@ function toKeyProps(keys) {
   return (keys || ['Alt']).map((k) => KEY_PROP_MAP[k] || k.toLowerCase() + 'Key');
 }
 
-// ---- URL Matching (supports ports, wildcards, partial paths) ----
+// ---- URL Matching (supports ports, wildcards, partial paths, subdomains) ----
 
 function doesTabMatch(tabUrl, userUrl) {
-  let raw = userUrl.trim();
+  const raw = userUrl.trim();
   if (!raw) return false;
 
   try {
@@ -96,28 +96,68 @@ function inspectorFn() {
     window.__claudeInspectorConfig = { keys: ['altKey'], label: 'Alt' };
   }
 
-  let locked = false;
+  // ---- Style constants ----
+  const COLORS = {
+    hover: { border: '2px solid #ff6b35', bg: 'rgba(255,107,53,0.1)', label: '#ff6b35' },
+    selected: { border: '3px solid #22c55e', bg: 'rgba(34,197,94,0.12)', label: '#22c55e' },
+  };
 
+  // ---- State ----
+  let locked = false;
+  // Tracks whether we're currently showing the hover preview while locked.
+  // Prevents redundant showSelected() calls on every mousemove.
+  let hoveringWhileLocked = false;
+
+  // ---- DOM elements ----
   const highlight = document.createElement('div');
   highlight.id = '__claude-highlight';
-  highlight.style.cssText =
-    'position:fixed;pointer-events:none;z-index:999999;border:2px solid #ff6b35;background:rgba(255,107,53,0.1);border-radius:3px;transition:all 0.15s ease;display:none;';
+  highlight.style.cssText = `position:fixed;pointer-events:none;z-index:999999;border:${COLORS.hover.border};background:${COLORS.hover.bg};border-radius:3px;display:none;`;
   document.body.appendChild(highlight);
 
   const label = document.createElement('div');
   label.id = '__claude-label';
-  label.style.cssText =
-    'position:fixed;pointer-events:none;z-index:999999;background:#ff6b35;color:#fff;font:bold 11px/1.4 monospace;padding:2px 6px;border-radius:3px;display:none;white-space:nowrap;';
+  label.style.cssText = `position:fixed;pointer-events:none;z-index:999999;background:${COLORS.hover.label};color:#fff;font:bold 11px/1.4 monospace;padding:2px 6px;border-radius:3px;display:none;white-space:nowrap;`;
   document.body.appendChild(label);
+
+  // ---- Helpers ----
+
+  const positionOverlay = (rect) => {
+    highlight.style.left = rect.left + 'px';
+    highlight.style.top = rect.top + 'px';
+    highlight.style.width = rect.width + 'px';
+    highlight.style.height = rect.height + 'px';
+    highlight.style.display = 'block';
+    label.style.left = rect.left + 'px';
+    label.style.top = rect.top - 22 + 'px';
+    label.style.display = 'block';
+  };
+
+  const buildLabel = (el) => {
+    const cls = el.className?.toString?.()?.split(' ')[0] || '';
+    return `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${cls ? '.' + cls.substring(0, 30) : ''}`;
+  };
 
   const clearSelection = () => {
     locked = false;
+    hoveringWhileLocked = false;
     window.__selected = null;
     highlight.style.display = 'none';
-    highlight.style.border = '2px solid #ff6b35';
-    highlight.style.background = 'rgba(255,107,53,0.1)';
+    highlight.style.border = COLORS.hover.border;
+    highlight.style.background = COLORS.hover.bg;
     label.style.display = 'none';
-    label.style.background = '#ff6b35';
+    label.style.background = COLORS.hover.label;
+  };
+
+  // Restore green highlight on the currently selected element
+  const showSelected = () => {
+    const el = window.__selected;
+    if (!el || !el.isConnected) return;
+    const rect = el.getBoundingClientRect();
+    highlight.style.border = COLORS.selected.border;
+    highlight.style.background = COLORS.selected.bg;
+    positionOverlay(rect);
+    label.textContent = '\u2713 ' + buildLabel(el) + ' \u2014 SELECTED (Esc to clear)';
+    label.style.background = COLORS.selected.label;
   };
 
   // Read config dynamically on every event
@@ -126,26 +166,33 @@ function inspectorFn() {
     return cfg && cfg.keys.every((k) => e[k]);
   };
 
+  // ---- Event handlers ----
+
   const onMouseMove = (e) => {
-    if (locked) return;
     if (!checkModifiers(e)) {
-      highlight.style.display = 'none';
-      label.style.display = 'none';
+      if (locked && hoveringWhileLocked) {
+        // Was hovering, modifier released — restore green selection
+        hoveringWhileLocked = false;
+        showSelected();
+      } else if (!locked) {
+        highlight.style.display = 'none';
+        label.style.display = 'none';
+      }
       return;
     }
+
+    // Modifier held — show orange hover preview (even if an element is already selected)
+    if (locked) hoveringWhileLocked = true;
+
     const el = document.elementFromPoint(e.clientX, e.clientY);
     if (!el || el === highlight || el === label) return;
+
     const rect = el.getBoundingClientRect();
-    highlight.style.display = 'block';
-    highlight.style.left = rect.left + 'px';
-    highlight.style.top = rect.top + 'px';
-    highlight.style.width = rect.width + 'px';
-    highlight.style.height = rect.height + 'px';
-    const cls = el.className?.toString?.()?.split(' ')[0] || '';
-    label.textContent = `${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${cls ? '.' + cls.substring(0, 30) : ''}`;
-    label.style.display = 'block';
-    label.style.left = rect.left + 'px';
-    label.style.top = Math.max(0, rect.top - 22) + 'px';
+    highlight.style.border = COLORS.hover.border;
+    highlight.style.background = COLORS.hover.bg;
+    positionOverlay(rect);
+    label.textContent = buildLabel(el);
+    label.style.background = COLORS.hover.label;
   };
 
   const onClick = (e) => {
@@ -157,22 +204,8 @@ function inspectorFn() {
 
     window.__selected = el;
     locked = true;
-
-    const rect = el.getBoundingClientRect();
-    highlight.style.border = '3px solid #22c55e';
-    highlight.style.background = 'rgba(34,197,94,0.12)';
-    highlight.style.left = rect.left + 'px';
-    highlight.style.top = rect.top + 'px';
-    highlight.style.width = rect.width + 'px';
-    highlight.style.height = rect.height + 'px';
-    highlight.style.display = 'block';
-
-    const cls = el.className?.toString?.()?.split(' ')[0] || '';
-    label.textContent = `\u2713 ${el.tagName.toLowerCase()}${el.id ? '#' + el.id : ''}${cls ? '.' + cls.substring(0, 30) : ''} \u2014 SELECTED (Esc to clear)`;
-    label.style.background = '#22c55e';
-    label.style.display = 'block';
-    label.style.left = rect.left + 'px';
-    label.style.top = Math.max(0, rect.top - 22) + 'px';
+    hoveringWhileLocked = false;
+    showSelected();
   };
 
   const onKeyDown = (e) => {
@@ -184,17 +217,35 @@ function inspectorFn() {
     }
   };
 
+  // When modifier released while locked — restore green highlight
+  // (handles case where user releases Alt without moving mouse)
+  const onKeyUp = (e) => {
+    if (locked && hoveringWhileLocked && !checkModifiers(e)) {
+      hoveringWhileLocked = false;
+      showSelected();
+    }
+  };
+
+  // Keep highlight aligned with the selected element during scroll
+  const onScroll = () => {
+    if (locked && !hoveringWhileLocked) showSelected();
+  };
+
   const onConfigReset = () => clearSelection();
 
   document.addEventListener('mousemove', onMouseMove, true);
   document.addEventListener('click', onClick, true);
   document.addEventListener('keydown', onKeyDown, true);
+  document.addEventListener('keyup', onKeyUp, true);
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   document.addEventListener('__claude-inspector-reset', onConfigReset);
 
   window.__inspectCleanup = () => {
     document.removeEventListener('mousemove', onMouseMove, true);
     document.removeEventListener('click', onClick, true);
     document.removeEventListener('keydown', onKeyDown, true);
+    document.removeEventListener('keyup', onKeyUp, true);
+    document.removeEventListener('scroll', onScroll, { capture: true, passive: true });
     document.removeEventListener('__claude-inspector-reset', onConfigReset);
     highlight.remove();
     label.remove();
@@ -219,13 +270,13 @@ async function setConfigOnTab(tabId, keys, keyLabel) {
     await chrome.scripting.executeScript({
       target: { tabId },
       world: 'MAIN',
-      func: (keys, label) => {
-        window.__claudeInspectorConfig = { keys, label };
+      func: (keys, lbl) => {
+        window.__claudeInspectorConfig = { keys, label: lbl };
       },
       args: [keys, keyLabel],
     });
   } catch {
-    // Ignore
+    // Ignore — non-injectable tab
   }
 }
 
@@ -251,35 +302,9 @@ async function injectIntoTab(tabId, config) {
   }
 }
 
-// Update config only (no full re-injection) on all matching tabs
-async function updateConfigOnMatchingTabs() {
-  const { enabled, urls, modifierKeys } = await chrome.storage.sync.get(['enabled', 'urls', 'modifierKeys']);
-  if (!enabled || !urls || urls.length === 0) return;
-
-  const keys = toKeyProps(modifierKeys);
-  const keyLabel = (modifierKeys || ['Alt']).join('+');
-
-  const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) {
-    if (!tab.url || !doesTabMatchAny(tab.url, urls)) continue;
-    await setConfigOnTab(tab.id, keys, keyLabel);
-  }
-}
-
-async function cleanupTab(tabId) {
-  try {
-    await chrome.scripting.executeScript({
-      target: { tabId },
-      world: 'MAIN',
-      func: () => {
-        if (typeof window.__inspectCleanup === 'function') {
-          window.__inspectCleanup();
-        }
-      },
-    });
-  } catch {
-    // Ignore
-  }
+// Run an async operation on multiple tabs in parallel
+async function forEachTab(tabs, fn) {
+  await Promise.allSettled(tabs.map(fn));
 }
 
 async function injectAllMatchingTabs() {
@@ -288,33 +313,39 @@ async function injectAllMatchingTabs() {
 
   const config = { keys: toKeyProps(modifierKeys), keyLabel: (modifierKeys || ['Alt']).join('+') };
   const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) {
-    if (!tab.url || !doesTabMatchAny(tab.url, urls)) continue;
-    await injectIntoTab(tab.id, config);
+  const matching = tabs.filter((t) => t.url && doesTabMatchAny(t.url, urls));
+  await forEachTab(matching, (tab) => injectIntoTab(tab.id, config));
+}
+
+async function cleanupTab(tabId) {
+  try {
+    await chrome.scripting.executeScript({
+      target: { tabId },
+      world: 'MAIN',
+      func: () => {
+        if (typeof window.__inspectCleanup === 'function') window.__inspectCleanup();
+      },
+    });
+  } catch {
+    // Ignore
   }
 }
 
 async function cleanupAllTabs() {
   const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) {
-    await cleanupTab(tab.id);
-  }
+  await forEachTab(tabs, (tab) => cleanupTab(tab.id));
 }
 
 async function cleanupNonMatchingTabs() {
   const { urls } = await chrome.storage.sync.get(['urls']);
   const tabs = await chrome.tabs.query({});
-  for (const tab of tabs) {
-    if (!tab.url) continue;
-    if (!doesTabMatchAny(tab.url, urls || [])) {
-      await cleanupTab(tab.id);
-    }
-  }
+  const nonMatching = tabs.filter((t) => t.url && !doesTabMatchAny(t.url, urls || []));
+  await forEachTab(nonMatching, (tab) => cleanupTab(tab.id));
 }
 
 // ---- Event listeners ----
 
-// Direct messages from popup — most reliable way to update state
+// Direct messages from popup — fast, reliable path for user actions
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (msg.type === 'toggleEnabled') {
     if (msg.enabled === false) {
@@ -328,17 +359,15 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const keys = toKeyProps(msg.modifierKeys);
     const keyLabel = msg.modifierKeys.join('+');
 
-    // Update config on ALL tabs that have the inspector (skip URL matching)
     chrome.tabs.query({}).then(async (tabs) => {
-      for (const tab of tabs) {
+      await forEachTab(tabs, async (tab) => {
         try {
           await chrome.scripting.executeScript({
             target: { tabId: tab.id },
             world: 'MAIN',
-            func: (keys, label) => {
+            func: (k, lbl) => {
               if (window.__claudeInspectorConfig) {
-                window.__claudeInspectorConfig = { keys, label };
-                // Signal inspector to clear selection so hover works with new modifier
+                window.__claudeInspectorConfig = { keys: k, label: lbl };
                 document.dispatchEvent(new CustomEvent('__claude-inspector-reset'));
               }
             },
@@ -347,7 +376,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         } catch {
           // Non-injectable tab
         }
-      }
+      });
     });
   }
   return false;
@@ -372,17 +401,11 @@ chrome.runtime.onInstalled.addListener(async () => {
   await chrome.storage.sync.set(settings);
 });
 
-// React to settings changes
+// React to settings changes from OTHER sources (e.g. sync from another device).
+// Popup already sends direct messages via onMessage for immediate response,
+// so we only handle changes that didn't come from the popup.
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'sync') return;
-
-  if (changes.enabled) {
-    if (changes.enabled.newValue === false) {
-      await cleanupAllTabs();
-    } else {
-      await injectAllMatchingTabs();
-    }
-  }
 
   if (changes.urls) {
     await cleanupNonMatchingTabs();
@@ -392,8 +415,13 @@ chrome.storage.onChanged.addListener(async (changes, area) => {
     }
   }
 
-  // Modifier change: just update config, no full re-injection
   if (changes.modifierKeys) {
-    await updateConfigOnMatchingTabs();
+    const { enabled, urls, modifierKeys } = await chrome.storage.sync.get(['enabled', 'urls', 'modifierKeys']);
+    if (!enabled || !urls || urls.length === 0) return;
+    const keys = toKeyProps(modifierKeys);
+    const keyLabel = (modifierKeys || ['Alt']).join('+');
+    const tabs = await chrome.tabs.query({});
+    const matching = tabs.filter((t) => t.url && doesTabMatchAny(t.url, urls));
+    await forEachTab(matching, (tab) => setConfigOnTab(tab.id, keys, keyLabel));
   }
 });

@@ -1,6 +1,6 @@
 {
   "name": "claude-browser-inspector",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Chrome extension: select any element on a webpage and use it as context for Claude AI",
   "scripts": {

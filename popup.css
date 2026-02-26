@@ -303,14 +303,6 @@ body {
   margin-bottom: 10px;
 }
 
-.url-list:empty {
-  display: none;
-}
-
-.url-list:empty + .empty-state {
-  display: flex;
-}
-
 .url-item {
   display: flex;
   align-items: center;

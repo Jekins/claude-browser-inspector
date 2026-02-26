@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Claude Browser Inspector",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Select any element on a webpage, then ask Claude about it. Requires Claude for Chrome extension.",
   "permissions": [
     "storage",
