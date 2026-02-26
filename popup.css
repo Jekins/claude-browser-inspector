@@ -1,0 +1,636 @@
+/* ========================================
+   Claude Browser Inspector — Apple-style Dark UI
+   ======================================== */
+
+:root {
+  --accent: #ff6b35;
+  --accent-hover: #ff7d4d;
+  --accent-light: rgba(255, 107, 53, 0.15);
+  --accent-glow: rgba(255, 107, 53, 0.3);
+  --bg-primary: rgba(28, 28, 30, 0.96);
+  --bg-secondary: rgba(44, 44, 46, 0.8);
+  --bg-tertiary: rgba(58, 58, 60, 0.6);
+  --bg-card: rgba(38, 38, 40, 0.75);
+  --bg-input: rgba(50, 50, 52, 0.9);
+  --text-primary: #f5f5f7;
+  --text-secondary: #98989d;
+  --text-tertiary: #7c7c80;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-focus: rgba(255, 107, 53, 0.5);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.2), 0 1px 2px rgba(0, 0, 0, 0.12);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.15);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.2);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --transition: 200ms ease;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', system-ui, sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  width: 360px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.container {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- Header ---- */
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 0 8px;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  background: var(--accent-light);
+  border-radius: var(--radius-sm);
+}
+
+.header-text h1 {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.2px;
+  color: var(--text-primary);
+}
+
+/* ---- Info Button & Tooltip ---- */
+
+.info-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.btn-info {
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 0;
+  border-radius: 50%;
+  transition: var(--transition);
+}
+
+.btn-info:hover {
+  color: var(--text-secondary);
+}
+
+.tooltip {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-70%);
+  width: 280px;
+  padding: 12px 14px;
+  background: rgba(50, 50, 52, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 200ms ease, visibility 200ms ease;
+  z-index: 100;
+  pointer-events: none;
+}
+
+.tooltip::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 70%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 8px;
+  height: 8px;
+  background: rgba(50, 50, 52, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  border-left: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Bridge gap between button and tooltip so hover doesn't break */
+.tooltip::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 0;
+  right: 0;
+  height: 12px;
+}
+
+.info-wrap:hover .tooltip {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.tooltip p {
+  margin: 0;
+}
+
+.tooltip p + p {
+  margin-top: 8px;
+}
+
+.tooltip code {
+  font-family: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace;
+  font-size: 10.5px;
+  background: rgba(255, 255, 255, 0.08);
+  padding: 1px 5px;
+  border-radius: 4px;
+  color: var(--text-primary);
+}
+
+.tooltip-title {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.tooltip-steps {
+  margin: 0;
+  padding-left: 16px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.tooltip-steps li {
+  margin-bottom: 4px;
+}
+
+.tooltip-steps li:last-child {
+  margin-bottom: 0;
+}
+
+.tooltip-steps strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.tooltip-req {
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.tooltip-req a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.tooltip-req a:hover {
+  text-decoration: underline;
+}
+
+/* ---- Toggle (iOS-style) ---- */
+
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  inset: 0;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 26px;
+  transition: var(--transition);
+}
+
+.toggle-slider::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 20px;
+  height: 20px;
+  background: #e5e5ea;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.15);
+  transition: var(--transition);
+}
+
+.toggle input:checked + .toggle-slider {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle input:checked + .toggle-slider::before {
+  transform: translateX(18px);
+  background: #fff;
+}
+
+/* ---- Sections ---- */
+
+.section {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px;
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+}
+
+.section-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+/* ---- URL List ---- */
+
+.url-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 200px;
+  overflow-y: auto;
+  margin-bottom: 10px;
+}
+
+.url-list:empty {
+  display: none;
+}
+
+.url-list:empty + .empty-state {
+  display: flex;
+}
+
+.url-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  transition: var(--transition);
+  animation: slideIn 200ms ease;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.url-item:hover {
+  background: var(--bg-tertiary);
+}
+
+.url-item .url-text {
+  flex: 1;
+  font-size: 12px;
+  font-family: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.url-item .btn-delete {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: none;
+  border: none;
+  border-radius: 6px;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: var(--transition);
+  padding: 0;
+}
+
+.url-item .btn-delete:hover {
+  background: rgba(255, 59, 48, 0.2);
+  color: #ff453a;
+}
+
+/* ---- Empty State ---- */
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 20px 16px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.empty-icon {
+  opacity: 0.4;
+}
+
+/* ---- Add URL ---- */
+
+.add-url {
+  display: flex;
+  gap: 6px;
+}
+
+.input {
+  flex: 1;
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  font-family: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, monospace;
+  font-size: 12px;
+  color: var(--text-primary);
+  outline: none;
+  transition: var(--transition);
+}
+
+.input::placeholder {
+  color: var(--text-tertiary);
+  font-family: var(--font);
+}
+
+.input:focus {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+  background: rgba(58, 58, 60, 1);
+}
+
+.btn-add {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--accent);
+  border: none;
+  border-radius: var(--radius-sm);
+  color: #fff;
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+}
+
+.btn-add:hover {
+  background: var(--accent-hover);
+  box-shadow: var(--shadow-md);
+}
+
+.btn-add:active {
+  transform: scale(0.95);
+}
+
+/* ---- Shortcut Recorder ---- */
+
+.shortcut-recorder-wrap {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.shortcut-recorder {
+  flex: 1;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  cursor: pointer;
+  transition: var(--transition);
+  outline: none;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.shortcut-recorder:focus,
+.shortcut-recorder.recording {
+  border-color: var(--border-focus);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+  background: rgba(58, 58, 60, 1);
+}
+
+.shortcut-recorder.recording {
+  animation: pulse 1.5s ease infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 3px var(--accent-glow); }
+  50% { box-shadow: 0 0 0 5px rgba(255, 107, 53, 0.2); }
+}
+
+.shortcut-keys {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.shortcut-keys:empty + .shortcut-placeholder {
+  display: block;
+}
+
+.shortcut-placeholder {
+  display: none;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  user-select: none;
+}
+
+.key-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  background: rgba(70, 70, 74, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.15);
+  white-space: nowrap;
+  user-select: none;
+  transition: var(--transition);
+}
+
+.key-badge.active {
+  background: var(--accent-light);
+  border-color: rgba(255, 107, 53, 0.35);
+  color: var(--accent);
+}
+
+.key-separator {
+  font-size: 10px;
+  color: var(--text-tertiary);
+  user-select: none;
+}
+
+.reset-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.btn-reset {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: var(--transition);
+  flex-shrink: 0;
+  padding: 1px 0 0 0;
+}
+
+.btn-reset:hover {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.tooltip-reset {
+  width: auto;
+  white-space: nowrap;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.tooltip-reset::before {
+  left: 50%;
+}
+
+.reset-wrap:hover .tooltip-reset {
+  opacity: 1;
+  visibility: visible;
+}
+
+.shortcut-steps {
+  margin-top: 10px;
+  padding-left: 18px;
+  font-size: 11px;
+  color: var(--text-tertiary);
+  line-height: 1.7;
+  list-style: none;
+  counter-reset: steps;
+}
+
+.shortcut-steps li {
+  counter-increment: steps;
+  position: relative;
+  padding-left: 4px;
+}
+
+.shortcut-steps li::before {
+  content: counter(steps) ".";
+  position: absolute;
+  left: -18px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-steps strong {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+/* ---- Disabled State ---- */
+
+body.disabled .section {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+body.disabled .header {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* ---- Scrollbar ---- */
+
+.url-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.url-list::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.url-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+}
+
+.url-list::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}

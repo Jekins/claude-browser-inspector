@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-left">
+        <div class="logo">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
+            <defs>
+              <mask id="handle-gap">
+                <rect x="0" y="0" width="20" height="20" fill="white"/>
+                <line x1="13.5" y1="13.5" x2="18" y2="18" stroke="black" stroke-width="4"/>
+              </mask>
+            </defs>
+            <rect x="2" y="2" width="16" height="16" rx="3" stroke="#ff6b35" stroke-width="1.5" fill="none" mask="url(#handle-gap)"/>
+            <line x1="7" y1="2" x2="7" y2="18" stroke="#ff6b35" stroke-width="1" opacity="0.5"/>
+            <line x1="2" y1="7" x2="18" y2="7" stroke="#ff6b35" stroke-width="1" opacity="0.5"/>
+            <circle cx="12" cy="12" r="3" stroke="#ff6b35" stroke-width="1.5" fill="none"/>
+            <line x1="14.1" y1="14.1" x2="17.5" y2="17.5" stroke="#ff6b35" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="header-text">
+          <h1>Claude Inspector</h1>
+        </div>
+        <div class="info-wrap">
+          <button class="btn-info" aria-label="How it works">
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="7" cy="7" r="6"/>
+              <line x1="7" y1="6.5" x2="7" y2="10"/>
+              <circle cx="7" cy="4.5" r="0.01" fill="currentColor" stroke-width="2"/>
+            </svg>
+          </button>
+          <div class="tooltip">
+            <div class="tooltip-title">How it works</div>
+            <ol class="tooltip-steps">
+              <li>Add your site URLs in the list below</li>
+              <li>Hold activation shortcut + hover to highlight</li>
+              <li>Click to select an element</li>
+              <li>Tell Claude what you need — ask it to check <code>window.__selected</code> for the element you picked and use it as context</li>
+            </ol>
+            <p class="tooltip-req">Requires <a href="https://chromewebstore.google.com/detail/claude/fcoeoabgfenejglbffodgkkbkcdhcgfn" target="_blank">Claude for Chrome</a> extension.</p>
+          </div>
+        </div>
+      </div>
+      <label class="toggle">
+        <input type="checkbox" id="toggle-enabled" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </header>
+
+    <!-- URL List Section -->
+    <section class="section">
+      <div class="section-label">Target URLs</div>
+      <div id="url-list" class="url-list">
+        <!-- URLs will be rendered here -->
+      </div>
+      <div id="empty-state" class="empty-state">
+        <span class="empty-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <path d="M2 12h20"/>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+          </svg>
+        </span>
+        <span>Add URLs where the inspector should be active</span>
+      </div>
+
+      <!-- Add URL -->
+      <div class="add-url">
+        <input
+          type="text"
+          id="url-input"
+          class="input"
+          placeholder="e.g. localhost:3000 or example.com"
+          spellcheck="false"
+          autocomplete="off"
+        >
+        <button id="add-url-btn" class="btn-add" title="Add URL">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <line x1="8" y1="3" x2="8" y2="13"/>
+            <line x1="3" y1="8" x2="13" y2="8"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- Settings Section -->
+    <section class="section">
+      <div class="section-label">Activation Shortcut</div>
+      <div class="shortcut-recorder-wrap">
+        <div id="shortcut-recorder" class="shortcut-recorder" tabindex="0">
+          <div id="shortcut-keys" class="shortcut-keys">
+            <!-- Key badges rendered here -->
+          </div>
+          <span id="shortcut-placeholder" class="shortcut-placeholder">Press keys...</span>
+        </div>
+        <div class="reset-wrap">
+          <button id="shortcut-reset" class="btn-reset">
+            <svg width="14" height="14" viewBox="-1 -1 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 1v4h4"/>
+              <path d="M1 5A6 6 0 1 1 2.34 9.5"/>
+            </svg>
+          </button>
+          <div class="tooltip tooltip-reset">Reset activator</div>
+        </div>
+      </div>
+      <ol class="shortcut-steps">
+        <li>Hold <strong>activator</strong> + hover to highlight</li>
+        <li>Click to select element</li>
+        <li>Press <strong>Esc</strong> to cancel</li>
+      </ol>
+    </section>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
